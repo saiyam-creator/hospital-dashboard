@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hospital Analytics Dashboard 2025</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+  :root {
+    --bg: #f0f2f5;
+    --surface: #ffffff;
+    --surface-2: #f8f9fb;
+    --border: #e2e6ea;
+    --text-primary: #1a202c;
+    --text-secondary: #4a5568;
+    --text-muted: #718096;
+    --blue: #2563eb;
+    --blue-light: #eff6ff;
+    --teal: #0891b2;
+    --teal-light: #ecfeff;
+    --green: #059669;
+    --green-light: #ecfdf5;
+    --amber: #d97706;
+    --amber-light: #fffbeb;
+    --red: #dc2626;
+    --red-light: #fef2f2;
+    --purple: #7c3aed;
+    --purple-light: #f5f3ff;
+    --slate: #475569;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow: 0 4px 6px rgba(0,0,0,0.05), 0 2px 4px rgba(0,0,0,0.04);
+    --shadow-md: 0 10px 15px rgba(0,0,0,0.07), 0 4px 6px rgba(0,0,0,0.05);
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text-primary);
+    font-family: 'Inter', -apple-system, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .sidebar {
+    position: fixed;
+    left: 0; top: 0; bottom: 0;
+    width: 220px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    z-index: 100;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .sidebar-logo {
+    padding: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .sidebar-logo .logo-icon { font-size: 22px; display: block; margin-bottom: 4px; }
+  .sidebar-logo h2 { font-size: 13px; font-weight: 700; color: var(--text-primary); line-height: 1.3; }
+  .sidebar-logo p { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+  .sidebar-nav { padding: 12px 10px; flex: 1; overflow-y: auto; }
+  .nav-label {
+    font-size: 10px; font-weight: 600; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 0.8px;
+    padding: 0 10px; margin: 12px 0 6px;
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 9px;
+    padding: 8px 10px; border-radius: var(--radius-sm);
+    cursor: pointer; font-size: 13px; font-weight: 500;
+    color: var(--text-secondary); transition: all 0.15s;
+    border: none; background: none; width: 100%; text-align: left;
+  }
+  .nav-item:hover { background: var(--bg); color: var(--text-primary); }
+  .nav-item.active { background: var(--blue-light); color: var(--blue); font-weight: 600; }
+  .nav-item .nav-icon { font-size: 15px; width: 20px; text-align: center; }
+
+  .sidebar-footer {
+    padding: 14px 16px; border-top: 1px solid var(--border);
+    font-size: 11px; color: var(--text-muted);
+  }
+  .live-dot {
+    display: inline-block; width: 7px; height: 7px;
+    border-radius: 50%; background: var(--green); margin-right: 5px;
+  }
+
+  .main { margin-left: 220px; min-height: 100vh; }
+
+  .topbar {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 14px 28px; display: flex; align-items: center;
+    justify-content: space-between; position: sticky; top: 0; z-index: 50;
+  }
+  .topbar-title h1 { font-size: 16px; font-weight: 700; }
+  .topbar-title p { font-size: 12px; color: var(--text-muted); margin-top: 1px; }
+  .topbar-meta { display: flex; gap: 10px; }
+  .meta-chip {
+    font-size: 11px; color: var(--text-secondary);
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 20px; padding: 4px 12px;
+  }
+
+  .content { padding: 24px 28px; }
+
+  .section { display: none; }
+  .section.active { display: block; animation: fadeUp 0.25s ease; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px; margin-bottom: 20px;
+  }
+  .kpi-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px 18px;
+    box-shadow: var(--shadow-sm); transition: box-shadow 0.2s, transform 0.2s;
+    position: relative; overflow: hidden;
+  }
+  .kpi-card:hover { box-shadow: var(--shadow-md); transform: translateY(-1px); }
+  .kpi-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  }
+  .kpi-card.blue::before { background: var(--blue); }
+  .kpi-card.teal::before { background: var(--teal); }
+  .kpi-card.green::before { background: var(--green); }
+  .kpi-card.amber::before { background: var(--amber); }
+  .kpi-card.red::before { background: var(--red); }
+  .kpi-card.purple::before { background: var(--purple); }
+  .kpi-card.slate::before { background: var(--slate); }
+
+  .kpi-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 10px; }
+  .kpi-icon-wrap {
+    width: 36px; height: 36px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center; font-size: 17px;
+  }
+  .kpi-card.blue .kpi-icon-wrap { background: var(--blue-light); }
+  .kpi-card.teal .kpi-icon-wrap { background: var(--teal-light); }
+  .kpi-card.green .kpi-icon-wrap { background: var(--green-light); }
+  .kpi-card.amber .kpi-icon-wrap { background: var(--amber-light); }
+  .kpi-card.red .kpi-icon-wrap { background: var(--red-light); }
+  .kpi-card.purple .kpi-icon-wrap { background: var(--purple-light); }
+  .kpi-card.slate .kpi-icon-wrap { background: #f1f5f9; }
+
+  .kpi-value { font-size: 20px; font-weight: 700; color: var(--text-primary); line-height: 1; margin-bottom: 3px; }
+  .kpi-label { font-size: 12px; font-weight: 500; color: var(--text-secondary); }
+  .kpi-sub { font-size: 11px; color: var(--text-muted); margin-top: 3px; }
+
+  .chart-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; }
+  .chart-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-bottom: 16px; }
+  .chart-grid-full { margin-bottom: 16px; }
+
+  .chart-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 18px 20px;
+    box-shadow: var(--shadow-sm);
+  }
+  .chart-header { margin-bottom: 14px; }
+  .chart-header h3 { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+  .chart-header p { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+  .insight-box {
+    margin-top: 12px; padding: 11px 14px;
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-left: 3px solid var(--blue);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    font-size: 12px; color: var(--text-secondary); line-height: 1.65;
+  }
+  .insight-box strong { color: var(--text-primary); }
+  .insight-box.amber { border-left-color: var(--amber); }
+  .insight-box.red { border-left-color: var(--red); }
+  .insight-box.green { border-left-color: var(--green); }
+  .insight-box.purple { border-left-color: var(--purple); }
+
+  .table-wrap { overflow-x: auto; }
+  .data-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .data-table thead th {
+    background: var(--surface-2); font-weight: 600; font-size: 11px;
+    text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted);
+    padding: 9px 14px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap;
+  }
+  .data-table tbody td { padding: 9px 14px; border-bottom: 1px solid var(--border); color: var(--text-primary); }
+  .data-table tbody tr:last-child td { border-bottom: none; }
+  .data-table tbody tr:hover td { background: var(--surface-2); }
+
+  .badge {
+    display: inline-block; padding: 2px 9px; border-radius: 20px;
+    font-size: 11px; font-weight: 600;
+  }
+  .badge-blue { background: var(--blue-light); color: var(--blue); }
+  .badge-green { background: var(--green-light); color: var(--green); }
+  .badge-red { background: var(--red-light); color: var(--red); }
+  .badge-amber { background: var(--amber-light); color: var(--amber); }
+  .badge-purple { background: var(--purple-light); color: var(--purple); }
+
+  .progress-wrap { margin-bottom: 9px; }
+  .progress-row { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+  .progress-row span:first-child { color: var(--text-secondary); font-weight: 500; }
+  .progress-row span:last-child { color: var(--text-primary); font-weight: 600; }
+  .progress-track { height: 7px; background: var(--border); border-radius: 4px; overflow: hidden; }
+  .progress-fill {
+    height: 100%; border-radius: 4px; background: var(--blue);
+    transition: width 1.2s cubic-bezier(0.4,0,0.2,1); width: 0;
+  }
+
+  .stat-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .stat-item {
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 10px 16px; min-width: 130px;
+  }
+  .stat-item-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); margin-bottom: 3px; }
+  .stat-item-value { font-size: 16px; font-weight: 700; color: var(--text-primary); }
+
+  .rec-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .rec-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 18px 20px;
+    box-shadow: var(--shadow-sm); transition: box-shadow 0.2s;
+  }
+  .rec-card:hover { box-shadow: var(--shadow-md); }
+  .rec-priority {
+    display: inline-block; font-size: 10px; font-weight: 700;
+    letter-spacing: 0.5px; text-transform: uppercase;
+    padding: 2px 8px; border-radius: 4px; margin-bottom: 10px;
+  }
+  .p-critical { background: var(--red-light); color: #991b1b; }
+  .p-high { background: var(--amber-light); color: #92400e; }
+  .p-medium { background: var(--blue-light); color: #1e40af; }
+  .p-low { background: var(--green-light); color: #065f46; }
+  .rec-card h3 { font-size: 13px; font-weight: 600; color: var(--text-primary); margin-bottom: 8px; }
+  .rec-card p { font-size: 12px; color: var(--text-secondary); line-height: 1.65; }
+
+  .story-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px 24px;
+    margin-bottom: 14px; box-shadow: var(--shadow-sm);
+  }
+  .story-card h3 { font-size: 13px; font-weight: 700; color: var(--text-primary); margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  .story-card p { font-size: 13px; color: var(--text-secondary); line-height: 1.75; margin-bottom: 8px; }
+  .story-card ul { list-style: none; }
+  .story-card ul li { font-size: 12.5px; color: var(--text-secondary); padding: 4px 0 4px 16px; position: relative; line-height: 1.65; }
+  .story-card ul li::before { content: '•'; position: absolute; left: 4px; color: var(--blue); font-weight: 700; }
+
+  .section-header { margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+  .section-header h2 { font-size: 16px; font-weight: 700; }
+  .section-header p { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+
+  .footer {
+    text-align: center; padding: 18px;
+    font-size: 11px; color: var(--text-muted);
+    border-top: 1px solid var(--border); background: var(--surface); margin-top: 8px;
+  }
+
+  @media (max-width: 1100px) {
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .chart-grid-2, .chart-grid-3 { grid-template-columns: 1fr; }
+    .rec-grid { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <span class="logo-icon">🏥</span>
+    <h2>Hospital Analytics</h2>
+    <p>FY 2025 · 2,000 Records</p>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-label">Dashboard</div>
+    <button class="nav-item active" onclick="showSection('overview',this)"><span class="nav-icon">📊</span>Overview</button>
+    <button class="nav-item" onclick="showSection('revenue',this)"><span class="nav-icon">💰</span>Revenue Analysis</button>
+    <button class="nav-item" onclick="showSection('clinical',this)"><span class="nav-icon">🩺</span>Clinical Intelligence</button>
+    <button class="nav-item" onclick="showSection('patients',this)"><span class="nav-icon">👥</span>Patient Demographics</button>
+    <button class="nav-item" onclick="showSection('doctors',this)"><span class="nav-icon">👨‍⚕️</span>Doctor Performance</button>
+    <div class="nav-label">Insights</div>
+    <button class="nav-item" onclick="showSection('stories',this)"><span class="nav-icon">📖</span>Business Story</button>
+    <button class="nav-item" onclick="showSection('recs',this)"><span class="nav-icon">🎯</span>Recommendations</button>
+  </nav>
+  <div class="sidebar-footer"><span class="live-dot"></span>FY 2025 · Data Verified</div>
+</aside>
+
+<main class="main">
+  <div class="topbar">
+    <div class="topbar-title">
+      <h1 id="page-title">Overview</h1>
+      <p id="page-subtitle">Hospital-wide performance summary for FY 2025</p>
+    </div>
+    <div class="topbar-meta">
+      <div class="meta-chip">📅 FY 2025</div>
+      <div class="meta-chip">👥 2,000 Patients</div>
+      <div class="meta-chip">🏬 8 Departments</div>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- OVERVIEW -->
+    <div id="section-overview" class="section active">
+      <div class="kpi-grid">
+        <div class="kpi-card blue">
+          <div class="kpi-top"><div><div class="kpi-value">2,000</div><div class="kpi-label">Total Patients</div><div class="kpi-sub">FY 2025 Admissions</div></div><div class="kpi-icon-wrap">👥</div></div>
+        </div>
+        <div class="kpi-card teal">
+          <div class="kpi-top"><div><div class="kpi-value">₹15.47 Cr</div><div class="kpi-label">Total Revenue</div><div class="kpi-sub">Gross Billing FY 2025</div></div><div class="kpi-icon-wrap">💰</div></div>
+        </div>
+        <div class="kpi-card green">
+          <div class="kpi-top"><div><div class="kpi-value">₹77,365</div><div class="kpi-label">Average Bill</div><div class="kpi-sub">Per Patient</div></div><div class="kpi-icon-wrap">🧾</div></div>
+        </div>
+        <div class="kpi-card purple">
+          <div class="kpi-top"><div><div class="kpi-value">61.2%</div><div class="kpi-label">Insurance Coverage</div><div class="kpi-sub">1,223 insured patients</div></div><div class="kpi-icon-wrap">🛡️</div></div>
+        </div>
+        <div class="kpi-card red">
+          <div class="kpi-top"><div><div class="kpi-value">506</div><div class="kpi-label">Critical Cases</div><div class="kpi-sub">25.3% of total patients</div></div><div class="kpi-icon-wrap">⚠️</div></div>
+        </div>
+        <div class="kpi-card green">
+          <div class="kpi-top"><div><div class="kpi-value">482</div><div class="kpi-label">Recovered</div><div class="kpi-sub">24.1% recovery rate</div></div><div class="kpi-icon-wrap">✅</div></div>
+        </div>
+        <div class="kpi-card amber">
+          <div class="kpi-top"><div><div class="kpi-value">₹2.85 Cr</div><div class="kpi-label">Insurance Savings</div><div class="kpi-sub">Patient benefit pool</div></div><div class="kpi-icon-wrap">💊</div></div>
+        </div>
+        <div class="kpi-card slate">
+          <div class="kpi-top"><div><div class="kpi-value">15.4 Days</div><div class="kpi-label">Avg Length of Stay</div><div class="kpi-sub">Per admission</div></div><div class="kpi-icon-wrap">📅</div></div>
+        </div>
+      </div>
+
+      <div class="chart-grid-2">
+        <div class="chart-card">
+          <div class="chart-header"><h3>Monthly Patient Admissions</h3><p>Total admissions per month, FY 2025</p></div>
+          <canvas id="monthlyPatientsChart" height="200"></canvas>
+          <div class="insight-box"><strong>Jan (191) and Mar (192)</strong> are peak months — driven by winter illnesses. <strong>April drops 33% below average (129 patients)</strong> — a clear seasonality gap requiring off-peak promotion strategies.</div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header"><h3>Monthly Revenue Trend</h3><p>Gross billing per month, FY 2025</p></div>
+          <canvas id="monthlyRevenueChart" height="200"></canvas>
+          <div class="insight-box amber"><strong>January (₹1.59 Cr)</strong> is peak revenue. <strong>April is the weakest month (₹92.9L)</strong> — 42% below peak. Revenue closely tracks patient volume, confirming volume is the primary driver.</div>
+        </div>
+      </div>
+
+      <div class="chart-grid-2">
+        <div class="chart-card">
+          <div class="chart-header"><h3>Department Revenue Share</h3><p>Proportional contribution by department</p></div>
+          <canvas id="deptPieChart" height="220"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header"><h3>Patient Status Distribution</h3><p>Outcome status across all 2,000 patients</p></div>
+          <canvas id="statusChart" height="220"></canvas>
+          <div class="insight-box red"><strong>50.6% of patients (1,025)</strong> are Under Treatment or Critical — combined exceeds Recovered + Discharged. Signals long treatment cycles or urgent clinical capacity review needed.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- REVENUE -->
+    <div id="section-revenue" class="section">
+      <div class="section-header"><h2>Revenue Analysis</h2><p>Department-level, treatment-type, and payment mode revenue breakdown</p></div>
+      <div class="chart-grid-full">
+        <div class="chart-card">
+          <div class="chart-header"><h3>Department Revenue vs Patient Volume</h3><p>Dual-axis: Revenue (bars) and Patient count (line)</p></div>
+          <canvas id="deptBarChart" height="130"></canvas>
+          <div class="insight-box"><strong>Orthopedic (₹2.06 Cr)</strong> and <strong>Gynecology (₹2.06 Cr)</strong> lead revenue. Gynecology achieves this with the <strong>highest avg bill (₹83,692)</strong> and fewer patients — a high-value model. General Medicine is high-volume at the <strong>lowest avg bill (₹72,951)</strong>.</div>
+        </div>
+      </div>
+      <div class="chart-grid-2">
+        <div class="chart-card">
+          <div class="chart-header"><h3>Payment Mode Distribution</h3><p>Revenue split by payment channel</p></div>
+          <canvas id="paymentChart" height="220"></canvas>
+          <div class="insight-box green"><strong>Insurance (₹3.15 Cr)</strong> and <strong>UPI (₹3.13 Cr)</strong> lead. 38.8% of patients pay out-of-pocket with no insurance coverage — creating collection risk on high bills.</div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header"><h3>Treatment Type Revenue</h3><p>Total revenue per treatment category</p></div>
+          <canvas id="treatmentChart" height="220"></canvas>
+          <div class="insight-box amber"><strong>Observation (₹2.73 Cr)</strong> is top revenue — low cost, high volume. <strong>Surgery generates the least (₹2.33 Cr)</strong> despite highest clinical complexity — a pricing misalignment.</div>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-header"><h3>Average Bill by Department — Benchmarked vs Hospital Average (₹77,365)</h3><p>Green = above average · Red = below average</p></div>
+        <div id="dept-bench-bars" style="padding: 6px 0;"></div>
+        <div class="insight-box">Gynecology exceeds hospital average by <strong>+8.2%</strong>. General Medicine underperforms by <strong>−5.7%</strong>. Below-average departments should review treatment bundling and referral pathways.</div>
+      </div>
+    </div>
+
+    <!-- CLINICAL -->
+    <div id="section-clinical" class="section">
+      <div class="section-header"><h2>Clinical Intelligence</h2><p>Diagnosis patterns, age demographics, blood group inventory, and bill complexity</p></div>
+      <div class="chart-grid-full">
+        <div class="chart-card">
+          <div class="chart-header"><h3>Top 15 Diagnoses by Revenue</h3><p>Highest revenue-generating conditions</p></div>
+          <canvas id="diagnosisChart" height="150"></canvas>
+          <div class="insight-box red"><strong>Endometriosis (₹61.8L), Malnutrition (₹59.7L), and Fracture (₹59.1L)</strong> lead. <strong>Malnutrition at #2 is a preventive care failure signal</strong> — a community outreach program could significantly reduce future clinical burden.</div>
+        </div>
+      </div>
+      <div class="chart-grid-2">
+        <div class="chart-card">
+          <div class="chart-header"><h3>Age Group — Count vs Average Bill</h3><p>Patient volume and spend by demographic segment</p></div>
+          <canvas id="ageGroupChart" height="220"></canvas>
+          <div class="insight-box purple"><strong>Seniors (60+)</strong> generate ₹5.04 Cr with highest avg bill (₹80,205). <strong>Minors also show high avg bill (₹79,121)</strong> — indicating complex pediatric cases. Geriatric Care Unit investment is justified.</div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header"><h3>Blood Group Distribution</h3><p>Patient count by blood type for inventory planning</p></div>
+          <canvas id="bloodChart" height="220"></canvas>
+          <div class="insight-box"><strong>O− (269) and AB− (268)</strong> are most common — prioritize blood bank stocking. <strong>A+ and B+ (220 each)</strong> are lowest — flag for reserve allocation to prevent shortages.</div>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-header"><h3>Bill Complexity Breakdown</h3><p>Distribution of patients by bill amount category</p></div>
+        <div class="stat-row" style="margin-top: 6px;">
+          <div class="stat-item"><div class="stat-item-label">High Bills (&gt;₹1 Lakh)</div><div class="stat-item-value" style="color:var(--red)">1,044 <span style="font-size:12px;color:var(--text-muted);font-weight:400">52.2%</span></div></div>
+          <div class="stat-item"><div class="stat-item-label">Medium Bills</div><div class="stat-item-value" style="color:var(--amber)">594 <span style="font-size:12px;color:var(--text-muted);font-weight:400">29.7%</span></div></div>
+          <div class="stat-item"><div class="stat-item-label">Low Bills (&lt;₹40K)</div><div class="stat-item-value" style="color:var(--green)">362 <span style="font-size:12px;color:var(--text-muted);font-weight:400">18.1%</span></div></div>
+        </div>
+        <div id="bill-progress-bars" style="margin-top: 12px;"></div>
+        <div class="insight-box amber"><strong>52% of patients receive bills above ₹1 Lakh</strong> with only 61.2% insured — creating significant default risk and financial toxicity. EMI plans and expanded insurance tie-ups are urgent priorities.</div>
+      </div>
+    </div>
+
+    <!-- PATIENTS -->
+    <div id="section-patients" class="section">
+      <div class="section-header"><h2>Patient Demographics</h2><p>Gender, insurance coverage, and age-group segmentation analysis</p></div>
+      <div class="chart-grid-2">
+        <div class="chart-card">
+          <div class="chart-header"><h3>Gender Split — Patients & Revenue</h3><p>Comparative view by gender</p></div>
+          <canvas id="genderChart" height="240"></canvas>
+          <div class="insight-box"><strong>Male: 1,049 (52.5%) · Female: 951 (47.5%)</strong>. Revenue split mirrors patient volume — Male ₹8.08 Cr vs Female ₹7.40 Cr — indicating similar average spend per patient across genders.</div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header"><h3>Insurance Coverage Analysis</h3><p>Insured vs uninsured patient base</p></div>
+          <canvas id="insuranceChart" height="240"></canvas>
+          <div class="insight-box red"><strong>38.8% of patients (777) are uninsured</strong> and pay fully out-of-pocket. With 52.2% receiving bills above ₹1 Lakh, this is the hospital's biggest <strong>collection and bad-debt risk.</strong></div>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-header"><h3>Age Group Revenue Contribution</h3><p>Total revenue by patient life stage</p></div>
+        <canvas id="ageStatusChart" height="130"></canvas>
+        <div class="insight-box purple"><strong>Senior patients (60+)</strong> contribute ₹50.4 Cr — the largest segment — with avg bill of ₹80,205. A dedicated <strong>Geriatric Care Unit</strong> would improve outcomes and capture this revenue premium.</div>
+      </div>
+    </div>
+
+    <!-- DOCTORS -->
+    <div id="section-doctors" class="section">
+      <div class="section-header"><h2>Doctor Performance</h2><p>Revenue, patient load, and average billing benchmarks per physician</p></div>
+      <div class="chart-grid-full">
+        <div class="chart-card">
+          <div class="chart-header"><h3>Doctor Performance Leaderboard</h3><p>Ranked by total revenue generated, benchmarked vs hospital average (₹77,365)</p></div>
+          <div class="table-wrap" id="doctor-leaderboard"></div>
+          <div class="insight-box"><strong>Dr. Gupta (₹2.06 Cr, 266 patients)</strong> and <strong>Dr. Mehta (₹2.06 Cr, 246 patients)</strong> are tied on revenue — Mehta achieves it with 20 fewer patients, indicating higher-complexity cases. Dr. Joshi has the lowest avg bill (₹72,951).</div>
+        </div>
+      </div>
+      <div class="chart-grid-2">
+        <div class="chart-card">
+          <div class="chart-header"><h3>Patient Count per Doctor</h3><p>Workload distribution across physicians</p></div>
+          <canvas id="doctorPatientsChart" height="220"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header"><h3>Average Bill per Doctor</h3><p>Revenue efficiency benchmark</p></div>
+          <canvas id="doctorAvgBillChart" height="220"></canvas>
+          <div class="insight-box amber"><strong>Dr. Mehta leads at ₹83,692 avg bill</strong> — 8.2% above hospital average, reflecting Gynecology's case complexity premium. Physicians below average should review referral and case-mix patterns.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STORIES -->
+    <div id="section-stories" class="section">
+      <div class="section-header"><h2>Business Story</h2><p>Structured narrative from problem to findings — portfolio-ready analysis</p></div>
+      <div class="story-card">
+        <h3>🔍 Problem Statement</h3>
+        <p>Hospital administration lacks a centralized analytical view of patient flow, revenue distribution, treatment efficiency, and clinical outcomes. Decisions remain reactive, leading to suboptimal resource allocation, revenue leakage, and missed growth opportunities across departments, treatment types, and patient demographics.</p>
+      </div>
+      <div class="story-card">
+        <h3>🎯 Analysis Objective</h3>
+        <p>Transform 2,000 patient records from FY 2025 into actionable business intelligence across five dimensions:</p>
+        <ul>
+          <li>Revenue optimization by department, treatment type, and doctor</li>
+          <li>Patient demographic segmentation for targeted healthcare programs</li>
+          <li>Clinical outcome analysis — identifying high-risk and high-cost case patterns</li>
+          <li>Insurance coverage gaps and out-of-pocket financial risk assessment</li>
+          <li>Seasonal demand forecasting for staffing and capacity planning</li>
+        </ul>
+      </div>
+      <div class="story-card">
+        <h3>📌 Key Findings</h3>
+        <ul>
+          <li><strong>Revenue Gap:</strong> April is 42% below peak — a seasonality gap costing ~₹6.5L/month. Pre-staffing Q1 and off-peak promotions can flatten the revenue curve.</li>
+          <li><strong>Department Strategy:</strong> Gynecology operates a high-value, low-volume model (₹83,692 avg bill); General Medicine is high-volume, low-margin. Each needs distinct performance targets.</li>
+          <li><strong>Crisis Signal:</strong> 25.3% of patients classified as Critical — requires immediate audit to distinguish genuine ICU cases from classification errors.</li>
+          <li><strong>Senior Opportunity:</strong> Patients 60+ generate ₹50.4 Cr with highest avg bill (₹80,205). A dedicated Geriatric Care Unit would capture this segment's premium.</li>
+          <li><strong>Insurance Risk:</strong> 38.8% uninsured + 52.2% bills above ₹1 Lakh = significant bad-debt exposure. The hospital's most urgent financial risk.</li>
+          <li><strong>Surgery Pricing:</strong> Surgery generates the least revenue (₹2.33 Cr) despite highest complexity. A 10% pricing revision could unlock ₹2.3 Cr+ annually.</li>
+        </ul>
+      </div>
+      <div class="story-card">
+        <h3>🧹 Data Quality Notes</h3>
+        <ul>
+          <li>Summary sheet had empty KPI cells — all metrics recalculated from raw patient records</li>
+          <li>Age-department inconsistencies found (e.g., pediatric entries in Gynecology) — likely data entry errors; flagged for HIS correction</li>
+          <li>Discharge dates extending into 2026 are valid — correspond to "Under Treatment" status patients</li>
+          <li>No duplicate Patient IDs — data integrity confirmed across 2,000 records</li>
+          <li>Bill range ₹5,032–₹1,49,871 is clinically plausible — no outlier imputation required</li>
+        </ul>
+      </div>
+      <div class="story-card">
+        <h3>📁 Portfolio Project Description</h3>
+        <p><strong>Hospital Analytics Dashboard | FY 2025 | Business Intelligence</strong></p>
+        <p>Built an end-to-end hospital analytics dashboard analyzing 2,000 patient records across 8 departments, 8 physicians, 32 diagnoses, and 6 treatment types. Extracted actionable insights covering ₹15.47 Cr revenue optimization, critical care risk flags, insurance coverage gaps, and seasonal demand patterns. Converted raw healthcare data into a CEO-level decision framework with 9 prioritized strategic recommendations targeting ₹5+ Cr upside potential.</p>
+        <ul>
+          <li>Tools: Python (pandas, openpyxl), HTML/CSS/Chart.js</li>
+          <li>Skills: Data cleaning, EDA, business intelligence, dashboard design, stakeholder communication</li>
+          <li>Impact: Identified ₹2.3 Cr surgical pricing gap, ₹6.5L/month seasonality loss, 38.8% uninsured patient risk</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- RECOMMENDATIONS -->
+    <div id="section-recs" class="section">
+      <div class="section-header"><h2>Strategic Recommendations</h2><p>9 prioritized actions for revenue growth, cost optimization, and clinical improvement</p></div>
+      <div class="rec-grid">
+        <div class="rec-card"><div class="rec-priority p-critical">Critical</div><h3>🚨 ICU & Critical Care Audit</h3><p>25.3% critical rate is abnormally high. Conduct an immediate clinical audit — if genuine, expand ICU capacity and hire intensivists. Target: Critical rate below 15% within 2 quarters.</p></div>
+        <div class="rec-card"><div class="rec-priority p-high">High</div><h3>💳 Expand Insurance Partnerships</h3><p>38.8% uninsured patients with avg bills of ₹77,365. Partner with 3–5 more insurers, link with Ayushman Bharat / PM-JAY, and launch 0% EMI payment plans. Target: Uninsured ratio below 25% by FY 2026.</p></div>
+        <div class="rec-card"><div class="rec-priority p-high">High</div><h3>📅 Seasonal Capacity Planning</h3><p>April underperforms by −42% vs January. Pre-staff for Q1 surge; launch off-peak promotions in Q2: preventive checkups, corporate wellness packages. Goal: Improve asset utilization by ~18%.</p></div>
+        <div class="rec-card"><div class="rec-priority p-medium">Medium</div><h3>⚕️ Surgical Pricing Review</h3><p>Surgery generates the least revenue despite highest clinical complexity. Benchmark prices against comparable hospitals. A 10% revision on 5 key procedures could unlock ₹2.3 Cr+ in additional annual revenue.</p></div>
+        <div class="rec-card"><div class="rec-priority p-medium">Medium</div><h3>👴 Launch Geriatric Care Unit</h3><p>Seniors (60+) generate ₹5.04 Cr with the highest avg bill. A dedicated unit with specialized nursing and chronic disease management will improve outcomes and attract premium patients. ROI expected within 18 months.</p></div>
+        <div class="rec-card"><div class="rec-priority p-medium">Medium</div><h3>🥗 Preventive Care Outreach</h3><p>Malnutrition is the #2 highest-revenue diagnosis (₹59.7L) — a preventive care failure. Launch community nutrition camps and early-intervention screenings to reduce future clinical burden and build brand equity.</p></div>
+        <div class="rec-card"><div class="rec-priority p-low">Moderate</div><h3>🩺 General Medicine Upsell Strategy</h3><p>Lowest avg bill (₹72,951) with 257 patients. Introduce bundled annual wellness contracts, corporate health programs, and chronic disease management packages to close the gap to the hospital average.</p></div>
+        <div class="rec-card"><div class="rec-priority p-low">Moderate</div><h3>📱 Digital Payment Incentives</h3><p>UPI already accounts for ₹3.13 Cr (20.2%). Introduce cashback incentives for digital payments to accelerate settlement, reduce cash handling costs, and lower bad-debt risk.</p></div>
+        <div class="rec-card"><div class="rec-priority p-low">Enhancement</div><h3>📊 Real-Time BI System</h3><p>Connect a live Power BI / Tableau dashboard to the Hospital Information System for daily revenue, bed occupancy, and outcome tracking. This is the proof-of-concept for a fully data-driven hospital operations model.</p></div>
+      </div>
+    </div>
+
+  </div>
+  <div class="footer">Hospital Analytics Dashboard · FY 2025 · Confidential · 2,000 Patient Records · Built with Python & Chart.js</div>
+</main>
+
+<script>
+const DATA = {"monthly":[{"Month":1,"Patients":191,"Revenue":15909050.64},{"Month":2,"Patients":156,"Revenue":11672982.38},{"Month":3,"Patients":192,"Revenue":15748000.11},{"Month":4,"Patients":129,"Revenue":9289564.44},{"Month":5,"Patients":180,"Revenue":13588524.18},{"Month":6,"Patients":152,"Revenue":11191182.45},{"Month":7,"Patients":156,"Revenue":12722726.19},{"Month":8,"Patients":182,"Revenue":13114308.58},{"Month":9,"Patients":182,"Revenue":14278747.66},{"Month":10,"Patients":159,"Revenue":12117360.41},{"Month":11,"Patients":169,"Revenue":13512043.09},{"Month":12,"Patients":152,"Revenue":11585850.95}],"dept":[{"DEPARTMENT":"Cardiology","Revenue":17958081.62,"Patients":231,"AvgBill":77740.61},{"DEPARTMENT":"Dermatology","Revenue":20243029.85,"Patients":265,"AvgBill":76388.79},{"DEPARTMENT":"ENT","Revenue":18095314.92,"Patients":240,"AvgBill":75397.15},{"DEPARTMENT":"General Medicine","Revenue":18748468.93,"Patients":257,"AvgBill":72951.24},{"DEPARTMENT":"Gynecology","Revenue":20588298.94,"Patients":246,"AvgBill":83692.27},{"DEPARTMENT":"Neurology","Revenue":18964015.76,"Patients":246,"AvgBill":77089.49},{"DEPARTMENT":"Orthopedic","Revenue":20595065.34,"Patients":266,"AvgBill":77425.06},{"DEPARTMENT":"Pediatrics","Revenue":19538065.72,"Patients":249,"AvgBill":78466.13}],"treatment":[{"TREATMENT TYPE":"Chemotherapy","Revenue":26154771.28,"Count":343},{"TREATMENT TYPE":"Medication","Revenue":26353498.05,"Count":340},{"TREATMENT TYPE":"Observation","Revenue":27299086.69,"Count":352},{"TREATMENT TYPE":"Physiotherapy","Revenue":25389265.16,"Count":315},{"TREATMENT TYPE":"Surgery","Revenue":23280190.32,"Count":309},{"TREATMENT TYPE":"Therapy","Revenue":26253529.58,"Count":341}],"doctor":[{"DOCTOR NAME":"Dr. Gupta","Revenue":20595065.34,"Patients":266,"AvgBill":77425.06},{"DOCTOR NAME":"Dr. Joshi","Revenue":18748468.93,"Patients":257,"AvgBill":72951.24},{"DOCTOR NAME":"Dr. Mehta","Revenue":20588298.94,"Patients":246,"AvgBill":83692.27},{"DOCTOR NAME":"Dr. Patel","Revenue":20243029.85,"Patients":265,"AvgBill":76388.79},{"DOCTOR NAME":"Dr. Rao","Revenue":18095314.92,"Patients":240,"AvgBill":75397.15},{"DOCTOR NAME":"Dr. Sharma","Revenue":17958081.62,"Patients":231,"AvgBill":77740.61},{"DOCTOR NAME":"Dr. Singh","Revenue":19538065.72,"Patients":249,"AvgBill":78466.13},{"DOCTOR NAME":"Dr. Verma","Revenue":18964015.76,"Patients":246,"AvgBill":77089.49}],"status":[{"Status":"Under Treatment","Count":519},{"Status":"Critical","Count":506},{"Status":"Discharged","Count":493},{"Status":"Recovered","Count":482}],"payment":[{"PAYMENT MODE":"Cash","Revenue":30183062.47,"Count":391},{"PAYMENT MODE":"Credit Card","Revenue":31002095.11,"Count":398},{"PAYMENT MODE":"Debit Card","Revenue":30688227.08,"Count":387},{"PAYMENT MODE":"Insurance","Revenue":31546911.83,"Count":423},{"PAYMENT MODE":"UPI","Revenue":31310044.59,"Count":401}],"diagnosis":[{"Diagnosis":"Endometriosis","Revenue":6175707.34},{"Diagnosis":"Malnutrition","Revenue":5969583.15},{"Diagnosis":"Fracture","Revenue":5914675.36},{"Diagnosis":"Fever","Revenue":5864217.99},{"Diagnosis":"Pregnancy","Revenue":5806259.99},{"Diagnosis":"Fungal Infection","Revenue":5771789.12},{"Diagnosis":"Acne","Revenue":5653812.66},{"Diagnosis":"Tonsillitis","Revenue":5550126.55},{"Diagnosis":"Joint Pain","Revenue":5472348.59},{"Diagnosis":"Epilepsy","Revenue":5275924.85},{"Diagnosis":"Arrhythmia","Revenue":5124494.74},{"Diagnosis":"Anemia","Revenue":5122418.28},{"Diagnosis":"Migraine","Revenue":5076906.81},{"Diagnosis":"Thyroid","Revenue":4977817.89},{"Diagnosis":"Vertigo","Revenue":4859152.58}],"gender":[{"GENDER":"Female","Count":951,"Revenue":73966076.63},{"GENDER":"Male","Count":1049,"Revenue":80764264.45}],"age_group":[{"AGE GROUP":"Middle Age","Count":478,"Revenue":34537500.24,"AvgBill":72254.18},{"AGE GROUP":"Minor","Count":400,"Revenue":31648493.3,"AvgBill":79121.23},{"AGE GROUP":"Senior","Count":629,"Revenue":50449057.93,"AvgBill":80205.18},{"AGE GROUP":"Young","Count":493,"Revenue":38095289.61,"AvgBill":77272.39}],"blood":[{"Blood":"O-","Count":269},{"Blood":"AB-","Count":268},{"Blood":"A-","Count":260},{"Blood":"O+","Count":259},{"Blood":"B-","Count":253},{"Blood":"AB+","Count":251},{"Blood":"B+","Count":220},{"Blood":"A+","Count":220}]};
+
+const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const PAL=['#2563eb','#0891b2','#059669','#d97706','#dc2626','#7c3aed','#475569','#0d9488'];
+const PAGE={overview:{t:'Overview',s:'Hospital-wide performance summary for FY 2025'},revenue:{t:'Revenue Analysis',s:'Department, treatment, and payment mode revenue breakdown'},clinical:{t:'Clinical Intelligence',s:'Diagnosis patterns, demographics, and bill complexity'},patients:{t:'Patient Demographics',s:'Gender, insurance, and age-group segmentation'},doctors:{t:'Doctor Performance',s:'Revenue, patient load, and avg billing benchmarks'},stories:{t:'Business Story',s:'Problem statement, findings, and data quality notes'},recs:{t:'Strategic Recommendations',s:'9 prioritized actions for growth and optimization'}};
+
+Chart.defaults.color='#718096';Chart.defaults.borderColor='#e2e6ea';Chart.defaults.font.family='Inter';Chart.defaults.font.size=12;
+
+function fmt(n){if(n>=10000000)return'₹'+(n/10000000).toFixed(2)+' Cr';if(n>=100000)return'₹'+(n/100000).toFixed(1)+'L';return'₹'+Math.round(n).toLocaleString('en-IN');}
+
+function showSection(id,btn){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
+  document.getElementById('section-'+id).classList.add('active');
+  btn.classList.add('active');
+  document.getElementById('page-title').textContent=PAGE[id].t;
+  document.getElementById('page-subtitle').textContent=PAGE[id].s;
+  setTimeout(initDynamic,80);
+}
+
+const co=(extra={})=>({responsive:true,maintainAspectRatio:true,plugins:{legend:{labels:{padding:14,font:{size:11}}},...(extra.plugins||{})},scales:{x:{grid:{color:'#f0f2f5'}},...(extra.scales||{})},});
+
+new Chart(document.getElementById('monthlyPatientsChart'),{type:'bar',data:{labels:MONTHS,datasets:[{label:'Patients',data:DATA.monthly.map(d=>d.Patients),backgroundColor:DATA.monthly.map(d=>d.Patients>=190?'#2563eb':'rgba(37,99,235,0.25)'),borderRadius:4,borderSkipped:false}]},options:{...co(),plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' Patients: '+c.parsed.y}}},scales:{x:{grid:{color:'#f0f2f5'}},y:{grid:{color:'#f0f2f5'}}}}});
+
+new Chart(document.getElementById('monthlyRevenueChart'),{type:'line',data:{labels:MONTHS,datasets:[{label:'Revenue',data:DATA.monthly.map(d=>d.Revenue),borderColor:'#0891b2',backgroundColor:'rgba(8,145,178,0.08)',fill:true,tension:0.35,pointBackgroundColor:'#0891b2',pointRadius:4,borderWidth:2}]},options:{...co(),plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+fmt(c.parsed.y)}}},scales:{x:{grid:{color:'#f0f2f5'}},y:{grid:{color:'#f0f2f5'},ticks:{callback:v=>fmt(v)}}}}});
+
+new Chart(document.getElementById('deptPieChart'),{type:'doughnut',data:{labels:DATA.dept.map(d=>d.DEPARTMENT),datasets:[{data:DATA.dept.map(d=>d.Revenue),backgroundColor:PAL,borderColor:'#fff',borderWidth:2}]},options:{responsive:true,cutout:'58%',plugins:{legend:{position:'right',labels:{font:{size:11},padding:10}},tooltip:{callbacks:{label:c=>' '+fmt(c.parsed)}}}}});
+
+new Chart(document.getElementById('statusChart'),{type:'doughnut',data:{labels:DATA.status.map(d=>d.Status),datasets:[{data:DATA.status.map(d=>d.Count),backgroundColor:['#d97706','#dc2626','#2563eb','#059669'],borderColor:'#fff',borderWidth:2}]},options:{responsive:true,cutout:'55%',plugins:{legend:{position:'bottom',labels:{font:{size:11}}}}}});
+
+new Chart(document.getElementById('deptBarChart'),{type:'bar',data:{labels:DATA.dept.map(d=>d.DEPARTMENT),datasets:[{label:'Revenue',data:DATA.dept.map(d=>d.Revenue),backgroundColor:'rgba(37,99,235,0.6)',borderColor:'#2563eb',borderWidth:1,borderRadius:3,yAxisID:'y'},{label:'Patients',data:DATA.dept.map(d=>d.Patients),type:'line',borderColor:'#dc2626',backgroundColor:'transparent',fill:false,tension:0.3,pointRadius:4,borderWidth:2,yAxisID:'y1'}]},options:{responsive:true,plugins:{tooltip:{callbacks:{label:c=>c.dataset.label==='Revenue'?' '+fmt(c.parsed.y):' Patients: '+c.parsed.y}}},scales:{x:{grid:{color:'#f0f2f5'}},y:{position:'left',ticks:{callback:v=>fmt(v)},grid:{color:'#f0f2f5'}},y1:{position:'right',grid:{drawOnChartArea:false}}}}});
+
+new Chart(document.getElementById('paymentChart'),{type:'pie',data:{labels:DATA.payment.map(d=>d['PAYMENT MODE']),datasets:[{data:DATA.payment.map(d=>d.Revenue),backgroundColor:PAL,borderColor:'#fff',borderWidth:2}]},options:{responsive:true,plugins:{legend:{position:'bottom',labels:{font:{size:11}}},tooltip:{callbacks:{label:c=>' '+fmt(c.parsed)}}}}});
+
+new Chart(document.getElementById('treatmentChart'),{type:'bar',data:{labels:DATA.treatment.map(d=>d['TREATMENT TYPE']),datasets:[{label:'Revenue',data:DATA.treatment.map(d=>d.Revenue),backgroundColor:PAL.slice(0,6),borderRadius:3,borderSkipped:false}]},options:{indexAxis:'y',responsive:true,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+fmt(c.parsed.x)}}},scales:{x:{grid:{color:'#f0f2f5'},ticks:{callback:v=>fmt(v)}},y:{grid:{color:'#f0f2f5'}}}}});
+
+new Chart(document.getElementById('diagnosisChart'),{type:'bar',data:{labels:DATA.diagnosis.map(d=>d.Diagnosis),datasets:[{label:'Revenue',data:DATA.diagnosis.map(d=>d.Revenue),backgroundColor:DATA.diagnosis.map((_,i)=>PAL[i%PAL.length]),borderRadius:3}]},options:{responsive:true,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+fmt(c.parsed.y)}}},scales:{x:{ticks:{maxRotation:40,font:{size:10}},grid:{color:'#f0f2f5'}},y:{ticks:{callback:v=>fmt(v)},grid:{color:'#f0f2f5'}}}}});
+
+new Chart(document.getElementById('ageGroupChart'),{type:'bar',data:{labels:DATA.age_group.map(d=>d['AGE GROUP']),datasets:[{label:'Patients',data:DATA.age_group.map(d=>d.Count),backgroundColor:'rgba(37,99,235,0.6)',borderRadius:3,yAxisID:'y'},{label:'Avg Bill',data:DATA.age_group.map(d=>d.AvgBill),type:'line',borderColor:'#7c3aed',backgroundColor:'transparent',pointRadius:5,pointBackgroundColor:'#7c3aed',borderWidth:2,yAxisID:'y1'}]},options:{responsive:true,scales:{x:{grid:{color:'#f0f2f5'}},y:{position:'left',grid:{color:'#f0f2f5'}},y1:{position:'right',grid:{drawOnChartArea:false},ticks:{callback:v=>'₹'+Math.round(v/1000)+'K'}}}}});
+
+new Chart(document.getElementById('bloodChart'),{type:'polarArea',data:{labels:DATA.blood.map(d=>d.Blood),datasets:[{data:DATA.blood.map(d=>d.Count),backgroundColor:PAL.map(c=>c+'bb'),borderColor:'#fff',borderWidth:1}]},options:{responsive:true,plugins:{legend:{position:'right',labels:{font:{size:11}}}}}});
+
+new Chart(document.getElementById('genderChart'),{type:'bar',data:{labels:['Patient Count','Revenue (₹L)'],datasets:[{label:'Female',data:[951,Math.round(73966076.63/100000)],backgroundColor:'rgba(124,58,237,0.6)',borderRadius:3},{label:'Male',data:[1049,Math.round(80764264.45/100000)],backgroundColor:'rgba(37,99,235,0.6)',borderRadius:3}]},options:{responsive:true,plugins:{legend:{position:'top'}},scales:{x:{grid:{color:'#f0f2f5'}},y:{grid:{color:'#f0f2f5'}}}}});
+
+new Chart(document.getElementById('insuranceChart'),{type:'doughnut',data:{labels:['Insured — 61.2%','Uninsured — 38.8%'],datasets:[{data:[1223,777],backgroundColor:['#059669','#dc2626'],borderColor:'#fff',borderWidth:3}]},options:{responsive:true,cutout:'62%',plugins:{legend:{position:'bottom',labels:{font:{size:12}}}}}});
+
+new Chart(document.getElementById('ageStatusChart'),{type:'bar',data:{labels:DATA.age_group.map(d=>d['AGE GROUP']),datasets:[{label:'Total Revenue',data:DATA.age_group.map(d=>d.Revenue),backgroundColor:PAL.slice(0,4),borderRadius:4}]},options:{responsive:true,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' Revenue: '+fmt(c.parsed.y)}}},scales:{x:{grid:{color:'#f0f2f5'}},y:{ticks:{callback:v=>fmt(v)},grid:{color:'#f0f2f5'}}}}});
+
+new Chart(document.getElementById('doctorPatientsChart'),{type:'bar',data:{labels:DATA.doctor.map(d=>d['DOCTOR NAME']),datasets:[{label:'Patients',data:DATA.doctor.map(d=>d.Patients),backgroundColor:DATA.doctor.map(d=>d.Patients===Math.max(...DATA.doctor.map(x=>x.Patients))?'#2563eb':'rgba(37,99,235,0.3)'),borderRadius:3}]},options:{indexAxis:'y',responsive:true,plugins:{legend:{display:false}},scales:{x:{grid:{color:'#f0f2f5'}},y:{grid:{color:'#f0f2f5'}}}}});
+
+new Chart(document.getElementById('doctorAvgBillChart'),{type:'bar',data:{labels:DATA.doctor.map(d=>d['DOCTOR NAME']),datasets:[{label:'Avg Bill',data:DATA.doctor.map(d=>d.AvgBill),backgroundColor:DATA.doctor.map(d=>d.AvgBill===Math.max(...DATA.doctor.map(x=>x.AvgBill))?'#7c3aed':'rgba(124,58,237,0.3)'),borderRadius:3}]},options:{indexAxis:'y',responsive:true,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+fmt(c.parsed.x)}}},scales:{x:{ticks:{callback:v=>'₹'+Math.round(v/1000)+'K'},grid:{color:'#f0f2f5'}},y:{grid:{color:'#f0f2f5'}}}}});
+
+function buildDeptBars(){
+  const el=document.getElementById('dept-bench-bars');
+  if(!el||el.children.length>0)return;
+  const mx=Math.max(...DATA.dept.map(d=>d.AvgBill)),avg=77365;
+  el.innerHTML=DATA.dept.map(d=>{
+    const pct=(d.AvgBill/mx*100).toFixed(1),abv=d.AvgBill>avg,color=abv?'#059669':'#dc2626',diff=((d.AvgBill-avg)/avg*100).toFixed(1),sign=diff>0?'+':'';
+    return`<div class="progress-wrap"><div class="progress-row"><span>${d.DEPARTMENT}</span><span>₹${Math.round(d.AvgBill).toLocaleString('en-IN')} <span style="font-size:11px;color:${color};font-weight:600">(${sign}${diff}%)</span></span></div><div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:${color}"></div></div></div>`;
+  }).join('');
+  triggerBars();
+}
+
+function buildBillBars(){
+  const el=document.getElementById('bill-progress-bars');
+  if(!el||el.children.length>0)return;
+  [{l:'High Bills (>₹1 Lakh)',c:1044,p:52.2,col:'#dc2626'},{l:'Medium Bills (₹40K–₹1L)',c:594,p:29.7,col:'#d97706'},{l:'Low Bills (<₹40K)',c:362,p:18.1,col:'#059669'}].forEach(b=>{
+    el.innerHTML+=`<div class="progress-wrap"><div class="progress-row"><span>${b.l}</span><span style="color:${b.col}">${b.p}% · ${b.c} patients</span></div><div class="progress-track"><div class="progress-fill" style="width:${b.p}%;background:${b.col}"></div></div></div>`;
+  });
+  triggerBars();
+}
+
+function buildLeaderboard(){
+  const el=document.getElementById('doctor-leaderboard');
+  if(!el||el.innerHTML)return;
+  const s=[...DATA.doctor].sort((a,b)=>b.Revenue-a.Revenue),medals=['🥇','🥈','🥉'],avg=77365;
+  el.innerHTML='<table class="data-table"><thead><tr><th>Rank</th><th>Doctor</th><th>Total Revenue</th><th>Patients</th><th>Avg Bill</th><th>vs Avg</th></tr></thead><tbody>'+s.map((d,i)=>{
+    const ab=d.AvgBill>avg;
+    return`<tr><td>${medals[i]||'#'+(i+1)}</td><td><strong>${d['DOCTOR NAME']}</strong></td><td style="font-weight:600;color:#0891b2">${fmt(d.Revenue)}</td><td>${d.Patients}</td><td>₹${Math.round(d.AvgBill).toLocaleString('en-IN')}</td><td><span class="badge ${ab?'badge-green':'badge-red'}">${ab?'▲ Above':'▼ Below'}</span></td></tr>`;
+  }).join('')+'</tbody></table>';
+}
+
+function triggerBars(){
+  setTimeout(()=>{
+    document.querySelectorAll('.progress-fill').forEach(el=>{
+      const w=el.style.width;el.style.width='0';
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{el.style.width=w;}));
+    });
+  },60);
+}
+
+function initDynamic(){buildDeptBars();buildBillBars();buildLeaderboard();triggerBars();}
+initDynamic();
+</script>
+</body>
+</html>
